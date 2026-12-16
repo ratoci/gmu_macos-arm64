@@ -1,0 +1,11 @@
+# build output (rebuild with scripts/build.sh)
+build/
+build*/
+externals/
+_deps/
+*.mxo
+CMakeUserPresets.json
+# test binaries
+tests/**/sgtest
+# macOS
+.DS_Store
