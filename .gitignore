@@ -9,3 +9,5 @@ CMakeUserPresets.json
 tests/**/sgtest
 # macOS
 .DS_Store
+# old pre-repository files kept locally
+_old/
