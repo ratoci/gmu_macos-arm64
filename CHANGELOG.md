@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### synGranul~
+- Added a `debug 1/0` message: posts the signal-inlet connection flags when audio starts, and once per second the number of inputs/outputs Max passes to perform, the highest active voice count and the peak level of each output. Used to diagnose silence with more than 2 outputs.
+- Removed the help-patch note about 10-output pan routing (it was not the cause).
+
 ## 2026-12-16
 
 ### synGranul~

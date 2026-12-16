@@ -128,6 +128,12 @@ typedef struct _synGranul
 	long   x_voices_active;// written in perform, output by the qelem
 	void  *x_qelem;
 #endif
+
+	// DEBUG ("debug 1"): perform measures each output, a qelem posts it
+	int    x_debug;
+	long   x_dbg_numins, x_dbg_numouts, x_dbg_samples, x_dbg_voices;
+	double x_dbg_peak[MAXOUTS];
+	void  *x_dbg_qelem;
 } t_synGranul;
 
 // prototypes
@@ -155,6 +161,8 @@ void synGranul_poll(t_synGranul *x, long n);
 void synGranul_info(t_synGranul *x, long n);
 void synGranul_qfn(t_synGranul *x);
 #endif
+void synGranul_debug(t_synGranul *x, long n);
+void synGranul_dbg_qfn(t_synGranul *x);
 
 float spat(float x, float d, int n);
 float spat2(float x, float d);
@@ -192,6 +200,7 @@ void ext_main(void *r)
 	class_addmethod(c, (method)synGranul_grain, "grain", A_GIMME, 0);
 #ifdef PERF_DEBUG
 	class_addmethod(c, (method)synGranul_poll, "poll", A_LONG, 0);
+	class_addmethod(c, (method)synGranul_debug, "debug", A_LONG, 0);
 	class_addmethod(c, (method)synGranul_info, "info", A_LONG, 0);
 #endif
 
@@ -264,6 +273,7 @@ void *synGranul_new(t_symbol *s, long ac, t_atom *av)
 	x->x_info = outlet_new((t_object *)x, NULL);
 	x->x_qelem = qelem_new(x, (method)synGranul_qfn);
 #endif
+	x->x_dbg_qelem = qelem_new(x, (method)synGranul_dbg_qfn);
 	for (i = 0; i < x->x_nouts; i++)
 		outlet_new((t_object *)x, "signal");
 
@@ -315,6 +325,8 @@ void synGranul_free(t_synGranul *x)
 	if (x->x_qelem)
 		qelem_free(x->x_qelem);
 #endif
+	if (x->x_dbg_qelem)
+		qelem_free(x->x_dbg_qelem);
 	for (i = 0; i < NEBUF; i++)
 		if (x->x_env_ref[i])
 			object_free(x->x_env_ref[i]);
@@ -598,6 +610,33 @@ void synGranul_qfn(t_synGranul *x)
 }
 #endif
 
+void synGranul_debug(t_synGranul *x, long n)
+{
+	int k;
+	for (k = 0; k < MAXOUTS; k++)
+		x->x_dbg_peak[k] = 0;
+	x->x_dbg_samples = 0;
+	x->x_dbg_voices = 0;
+	x->x_debug = n ? 1 : 0;
+	if (x->x_debug)
+		object_post((t_object *)x, "debug on: restart audio to see the dsp64 line; peaks are posted once per second");
+}
+
+// posts the peak of each output over the last second
+void synGranul_dbg_qfn(t_synGranul *x)
+{
+	char buf[512] = "";
+	int k;
+	for (k = 0; k < SG_MIN(x->x_dbg_numouts, MAXOUTS); k++) {
+		snprintf_zero(buf + strlen(buf), 512 - strlen(buf), "%.3f ", x->x_dbg_peak[k]);
+		x->x_dbg_peak[k] = 0;
+	}
+	object_post((t_object *)x, "debug: ins %ld outs %ld, max voices %ld, peak per output: %s",
+	            x->x_dbg_numins, x->x_dbg_numouts, x->x_dbg_voices, buf);
+	x->x_dbg_samples = 0;
+	x->x_dbg_voices = 0;
+}
+
 //%%%%%%%%%%%%%%%%%%%%%%%%%%% envelope buffers %%%%%%%%%%%%%%%%%%%%%%%%%%//
 
 // setenv <#buffer> <buffer name>
@@ -722,6 +761,15 @@ void synGranul_dsp64(t_synGranul *x, t_object *dsp64, short *count, double sampl
 	x->x_in5con = count[4] > 0;
 	x->x_in6con = count[5] > 0;
 	x->x_in7con = count[6] > 0;
+
+	if (x->x_debug) {
+		int i;
+		char buf[256] = "";
+		for (i = 0; i < 7 + x->x_nouts && strlen(buf) < 200; i++)
+			snprintf_zero(buf + strlen(buf), 256 - strlen(buf), "%d ", (int)count[i]);
+		object_post((t_object *)x, "debug dsp64: sr %.0f, vector %ld, outputs %ld, count[]: %s",
+		            samplerate, maxvectorsize, x->x_nouts, buf);
+	}
 
 	object_method(dsp64, gensym("dsp_add64"), x, synGranul_perform64, 0, NULL);
 }
@@ -935,6 +983,24 @@ void synGranul_perform64(t_synGranul *x, t_object *dsp64, double **ins, long num
 	}
 
 	synGranul_unlockbuffers(x);
+
+	if (x->x_debug) {
+		long nact = 0;
+		for (i = 0; i < nvoices; i++)
+			if (x->x_voiceOn[i])
+				nact++;
+		if (nact > x->x_dbg_voices)
+			x->x_dbg_voices = nact;
+		for (k = 0; k < SG_MIN(numouts, MAXOUTS); k++)
+			for (j = 0; j < N; j++)
+				if (fabs(outs[k][j]) > x->x_dbg_peak[k])
+					x->x_dbg_peak[k] = fabs(outs[k][j]);
+		x->x_dbg_numins = numins;
+		x->x_dbg_numouts = numouts;
+		x->x_dbg_samples += N;
+		if (x->x_dbg_samples >= x->x_sr) // about once per second
+			qelem_set(x->x_dbg_qelem);
+	}
 }
 
 static void zero_outs(double **outs, long nouts, long n)

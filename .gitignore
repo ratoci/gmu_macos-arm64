@@ -11,3 +11,4 @@ tests/**/sgtest
 .DS_Store
 # old pre-repository files kept locally
 _old/
+*.dSYM/

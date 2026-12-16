@@ -10,7 +10,7 @@ Sine-wave granular synthesis. Each grain is a sine oscillator (computed with the
 
 Arguments: `[synGranul~ <envelope buffer name> <number of outputs>]`
 
-Messages: `bang`, `grain <delay ms> <freq> <phase> <amp> <length ms> <pan> <dist> <env#>`, `setenv <#> <buffer name>`, `envbuffer <#>`, `nvoices <n>`, `sinterp 0/1`, `clear` / `panic`, `poll 0/1`, `info <n>`, `tellme`.
+Messages: `bang`, `grain <delay ms> <freq> <phase> <amp> <length ms> <pan> <dist> <env#>`, `setenv <#> <buffer name>`, `envbuffer <#>`, `nvoices <n>`, `sinterp 0/1`, `clear` / `panic`, `poll 0/1`, `info <n>`, `tellme`, `debug 0/1` (posts per-output peak levels and DSP setup to the Max console).
 
 ## Build
 
