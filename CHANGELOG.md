@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### New ports from gmu_objects-master
+- `bufGranul~`, `liveGranul~`, `rand_dist_list`, `rand_dist_list~`, `idleubutton` ported to max-sdk-base, universal arm64/x86_64. Originals in `original/`, change lists in each `source/<name>/README.md`.
+- bufGranul~: float inlets fixed (registered without `A_FLOAT`), class registered as `bufGranul~` with alias `bufgranul~`, `Z_NO_INPLACE`, reads past the end of sound and envelope buffers, stale loop points in the non-interpolated loop, polymode 3 bug, thread-safe `grain` queue, memory leaks.
+- liveGranul~: `Z_NO_INPLACE`, NULL envelope crash, envelope reads past the end, record-buffer wrap off by one, thread-safe `grain` queue, `freeze` toggling, argument parsing, memory errors.
+- rand_dist_list / rand_dist_list~: per-instance random generator, empty-list division by zero, `active`/default logic in the signal version.
+- Added stub tests for bufGranul~, liveGranul~, rand_dist_list and rand_dist_list~; help patches; the GMU envelope files in `envelopes/`.
+
 ### synGranul~
 - Added a `debug 1/0` message: posts the signal-inlet connection flags when audio starts, and once per second the number of inputs/outputs Max passes to perform, the highest active voice count and the peak level of each output. Used to diagnose silence with more than 2 outputs.
 - Removed the help-patch note about 10-output pan routing (it was not the cause).
