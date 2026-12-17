@@ -8,5 +8,7 @@ cmake --build build --config Release
 for m in externals/*.mxo; do
   n=$(basename "$m" .mxo)
   lipo -info "$m/Contents/MacOS/$n"
+  # re-sign ad hoc: an incremental build can rewrite Info.plist without relinking
+  codesign --force --sign - "$m" 2>/dev/null
   codesign --verify --strict "$m" && echo "$m: signature OK"
 done
